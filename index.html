@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sinif Quiz Sistemi</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue:#1565c0; --blue-l:#1976d2; --blue-s:#e3f2fd;
+  --green:#2e7d32; --green-l:#43a047; --green-s:#e8f5e9;
+  --red:#c62828; --red-s:#ffebee;
+  --gold:#f9a825; --gold-s:#fff8e1;
+  --purple:#6a1b9a; --purple-s:#f3e5f5;
+  --bg:#f0f4ff; --card:#fff; --text:#1a1a2e; --muted:#607d8b;
+  --shadow:0 8px 32px rgba(21,101,192,.13); --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);min-height:100vh;color:var(--text);}
+.screen{display:none;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:36px 38px;width:100%;max-width:480px;text-align:center;animation:fadeUp .4s ease;}
+.badge{background:linear-gradient(135deg,var(--blue),#42a5f5);color:#fff;font-size:12px;font-weight:800;letter-spacing:1px;padding:5px 16px;border-radius:20px;margin-bottom:16px;display:inline-block;text-transform:uppercase;}
+.card h1{font-size:26px;font-weight:900;color:var(--blue);margin-bottom:6px;}
+.subtitle{font-size:13px;color:var(--muted);margin-bottom:22px;}
+
+.inp{width:100%;padding:13px 16px;border:2px solid #d0daf5;border-radius:12px;font-size:15px;font-family:'Nunito',sans-serif;outline:none;transition:border .2s;background:#f8faff;margin-bottom:12px;}
+.inp:focus{border-color:var(--blue-l);background:#fff;}
+
+.chips{display:flex;gap:10px;justify-content:center;margin:12px 0 18px;flex-wrap:wrap;}
+.chip{padding:9px 22px;border-radius:50px;border:2px solid #c5cae9;background:#f5f7ff;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;color:var(--blue);}
+.chip:hover,.chip.sel{background:var(--blue);color:#fff;border-color:var(--blue);transform:scale(1.07);}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:12px 28px;border-radius:50px;border:none;cursor:pointer;font-size:15px;font-weight:800;font-family:'Nunito',sans-serif;transition:all .2s;}
+.btn:disabled{opacity:.4;cursor:default;transform:none!important;}
+.btn-blue{background:linear-gradient(135deg,var(--blue),#42a5f5);color:#fff;box-shadow:0 4px 16px rgba(21,101,192,.25);}
+.btn-blue:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 24px rgba(21,101,192,.35);}
+.btn-green{background:linear-gradient(135deg,var(--green),var(--green-l));color:#fff;box-shadow:0 4px 14px rgba(46,125,50,.2);}
+.btn-green:hover:not(:disabled){transform:translateY(-2px);}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#ffd54f);color:#5d4037;box-shadow:0 4px 14px rgba(249,168,37,.25);}
+.btn-gold:hover:not(:disabled){transform:translateY(-2px);}
+.btn-purple{background:linear-gradient(135deg,var(--purple),#ab47bc);color:#fff;}
+.btn-purple:hover:not(:disabled){transform:translateY(-2px);}
+.btn-sm{padding:7px 16px;font-size:13px;}
+.btn-outline{background:transparent;border:2px solid var(--blue);color:var(--blue);}
+.btn-outline:hover{background:var(--blue-s);}
+
+.tlink{margin-top:18px;font-size:13px;color:var(--muted);cursor:pointer;}
+.tlink span{color:var(--purple);font-weight:700;text-decoration:underline;}
+
+.tnav{position:fixed;top:14px;left:14px;z-index:60;}
+.back{background:#fff;border:2px solid #d0daf5;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.08);transition:all .2s;}
+.back:hover{border-color:var(--blue);transform:scale(1.1);}
+
+/* QUIZ */
+#quizScreen{padding:16px;}
+.qtop{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:580px;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+.sname{font-size:15px;font-weight:800;color:var(--blue);}
+.sbadge{background:var(--gold-s);border:2px solid var(--gold);color:#5d4037;border-radius:50px;padding:4px 14px;font-size:14px;font-weight:800;}
+.tbar-w{width:100%;max-width:580px;background:#e0e7ff;border-radius:50px;height:9px;margin-bottom:14px;overflow:hidden;}
+.tbar{height:100%;border-radius:50px;background:linear-gradient(90deg,var(--green),var(--gold));transition:width 1s linear,background .5s;}
+
+.qcard{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:26px 28px;width:100%;max-width:580px;animation:fadeUp .35s ease;}
+.qnum{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:1px;margin-bottom:8px;text-transform:uppercase;}
+
+/* MƏTN QUTUSU — rus dilində */
+.ctx-box{background:linear-gradient(135deg,#e8f0fe,#f3e5f5);border-left:4px solid var(--blue-l);border-radius:12px;padding:16px 18px;margin-bottom:20px;font-size:14px;line-height:1.75;color:#1a1a2e;}
+.ctx-title{font-size:10px;font-weight:900;color:var(--purple);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;display:flex;align-items:center;gap:5px;}
+.ctx-body{font-size:14.5px;line-height:1.75;color:var(--text);}
+
+.qtxt{font-size:17px;font-weight:800;color:var(--text);margin-bottom:16px;line-height:1.4;}
+.opts{display:flex;flex-direction:column;gap:10px;}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:2px solid #dce4f5;background:#f8faff;cursor:pointer;font-size:14px;font-weight:700;transition:all .18s;}
+.opt:hover{border-color:var(--blue-l);background:var(--blue-s);}
+.opt.ok{border-color:var(--green);background:var(--green-s);color:var(--green);}
+.opt.no{border-color:var(--red);background:var(--red-s);color:var(--red);}
+.opt.off{pointer-events:none;}
+.olbl{min-width:34px;height:34px;border-radius:50%;background:#e0e7ff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0;}
+.opt.ok .olbl{background:var(--green);color:#fff;}
+.opt.no .olbl{background:var(--red);color:#fff;}
+.orus{font-size:11px;color:var(--muted);font-weight:600;}
+
+.fbk{margin-top:14px;padding:11px 16px;border-radius:10px;font-size:14px;font-weight:700;display:none;}
+.fbk.show{display:block;}
+.fbk.ok{background:var(--green-s);color:var(--green);}
+.fbk.no{background:var(--red-s);color:var(--red);}
+.nxt-w{margin-top:16px;text-align:right;}
+
+/* SCOREBOARD */
+.sbcard{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:26px 28px;width:100%;max-width:580px;}
+.sbcard h2{font-size:19px;font-weight:900;color:var(--blue);margin-bottom:16px;}
+table{width:100%;border-collapse:collapse;}
+th{background:var(--blue);color:#fff;font-size:12px;font-weight:800;padding:9px 11px;text-align:left;}
+th:first-child{border-radius:8px 0 0 8px;}th:last-child{border-radius:0 8px 8px 0;}
+td{padding:9px 11px;font-size:14px;border-bottom:1px solid #eef2ff;}
+tr:last-child td{border-bottom:none;}
+.rname{font-weight:800;color:var(--blue);cursor:pointer;text-decoration:underline dotted;}
+.spill{display:inline-block;padding:3px 11px;border-radius:20px;font-weight:800;font-size:13px;}
+.sp-h{background:var(--green-s);color:var(--green);}
+.sp-m{background:var(--gold-s);color:#795548;}
+.sp-l{background:var(--red-s);color:var(--red);}
+
+/* MODAL */
+.moverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center;}
+.moverlay.show{display:flex;}
+.modal{background:#fff;border-radius:var(--r);padding:28px;max-width:460px;width:94%;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:fadeUp .3s ease;max-height:80vh;overflow-y:auto;}
+.modal h3{font-size:19px;font-weight:900;color:var(--blue);margin-bottom:14px;}
+.drow{display:flex;justify-content:space-between;align-items:flex-start;padding:9px 0;border-bottom:1px solid #f0f4ff;font-size:13px;gap:10px;}
+.drow:last-of-type{border-bottom:none;}
+.dlbl{color:var(--muted);font-weight:600;min-width:90px;}
+.dval{font-weight:800;text-align:right;}
+.ck{color:var(--green);}.wk{color:var(--red);}
+
+/* TEACHER */
+.dcard{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:24px 26px;width:100%;max-width:620px;margin-bottom:18px;}
+.dcard h2{font-size:17px;font-weight:900;color:var(--purple);margin-bottom:14px;}
+.erow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f3e5f5;flex-wrap:wrap;}
+.erow:last-of-type{border-bottom:none;}
+.elbl{font-size:14px;font-weight:700;min-width:110px;}
+.einp{flex:1;padding:7px 11px;border:2px solid #ce93d8;border-radius:8px;font-size:13px;font-family:'Nunito',sans-serif;outline:none;min-width:100px;}
+.einp:focus{border-color:var(--purple);}
+.sadj{width:30px;height:30px;border-radius:50%;border:none;font-size:17px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.sadj.p{background:var(--green-s);color:var(--green);}
+.sadj.m{background:var(--red-s);color:var(--red);}
+.sadj:hover{opacity:.7;transform:scale(1.15);}
+.snum{font-weight:900;font-size:16px;min-width:34px;text-align:center;}
+
+/* WINNER */
+.wcard{background:linear-gradient(135deg,#fff9c4,#fff);border:3px solid var(--gold);border-radius:24px;padding:38px 32px;max-width:480px;width:100%;box-shadow:0 12px 48px rgba(249,168,37,.2);animation:pop .5s ease;text-align:center;}
+.trophy{font-size:70px;line-height:1;margin-bottom:10px;}
+.wname{font-size:30px;font-weight:900;color:var(--gold);margin-bottom:6px;}
+.wscore{font-size:46px;font-weight:900;color:var(--blue);margin-bottom:4px;}
+.wmsg{font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.6;}
+.wcong{font-size:21px;font-weight:900;color:var(--green);margin-bottom:20px;}
+.fw{font-size:34px;letter-spacing:8px;}
+
+/* LETTER */
+.lcard{background:#fffde7;border:2px solid #ffe082;border-radius:20px;padding:28px 32px;max-width:480px;width:100%;box-shadow:0 8px 32px rgba(249,168,37,.15);}
+.lcard h2{font-size:17px;font-weight:900;color:#795548;margin-bottom:16px;}
+.lpart{background:#fff8e1;border-left:4px solid var(--gold);border-radius:8px;padding:13px 16px;margin-bottom:11px;font-size:14px;line-height:1.65;color:#4e342e;display:none;animation:fadeUp .4s ease;text-align:left;}
+.lpart.show{display:block;}
+.lpnum{font-size:10px;font-weight:900;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:14px;}
+.dot{width:10px;height:10px;border-radius:50%;background:#d0daf5;transition:background .3s;}
+.dot.on{background:var(--blue);}.dot.dn{background:var(--green);}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:11px 26px;border-radius:50px;font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- EKRAN 1: AD SEÇİMİ -->
+<div class="screen active" id="nameScreen">
+  <div class="card">
+    <div class="badge">🎓 Quiz Sistemi</div>
+    <h1>Salam, şagird!</h1>
+    <p class="subtitle">Adını yaz, aşağıdan seç, sonra Başla</p>
+    <input class="inp" id="ni1" placeholder="Şagird 1-in adı…" maxlength="20" oninput="upChips()">
+    <input class="inp" id="ni2" placeholder="Şagird 2-nin adı…" maxlength="20" oninput="upChips()">
+    <div class="chips" id="chips">
+      <span style="color:var(--muted);font-size:13px">Ad yazdıqdan sonra seçin ⬇️</span>
+    </div>
+    <button class="btn btn-blue" id="startBtn" disabled onclick="startQuiz()">▶ Başla</button>
+    <div class="tlink" onclick="goTeacherLogin()">🔐 <span>Müəllim girişi</span></div>
+  </div>
+</div>
+
+<!-- EKRAN 2: QUIZ -->
+<div class="screen" id="quizScreen">
+  <div class="tnav"><div class="back" onclick="goHome()">⬅</div></div>
+  <div class="qtop">
+    <div class="sname" id="qsname">👤</div>
+    <div class="sbadge" id="qsbadge">⭐ 0 / 100</div>
+  </div>
+  <div class="tbar-w"><div class="tbar" id="tbar" style="width:100%"></div></div>
+  <div class="qcard" id="qcard">
+    <div class="qnum" id="qnum">Вопрос 1</div>
+    <div class="ctx-box" id="ctxBox">
+      <div class="ctx-title">📖 Прочитай текст:</div>
+      <div class="ctx-body" id="ctxText"></div>
+    </div>
+    <div class="qtxt" id="qtxt"></div>
+    <div class="opts" id="optsList"></div>
+    <div class="fbk" id="fbk"></div>
+    <div class="nxt-w">
+      <button class="btn btn-blue" id="nxtBtn" style="display:none" onclick="nextQ()">Növbəti →</button>
+    </div>
+  </div>
+</div>
+
+<!-- EKRAN 3: CƏDVƏL -->
+<div class="screen" id="sbScreen">
+  <div class="tnav"><div class="back" onclick="goHome()">⬅</div></div>
+  <div class="sbcard">
+    <h2>📊 Nəticə Cədvəli</h2>
+    <table>
+      <thead><tr><th>#</th><th>Ad</th><th>Bal</th><th>Düzgün</th><th>Səhv</th></tr></thead>
+      <tbody id="sbtbody"></tbody>
+    </table>
+    <div class="row-btns">
+      <button class="btn btn-blue btn-sm" onclick="goHome()">👤 Növbəti şagird</button>
+      <button class="btn btn-gold btn-sm" onclick="showWinner()">🏆 Qalibi gör</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="moverlay" id="modal">
+  <div class="modal">
+    <h3 id="mtitle"></h3>
+    <div id="mbody"></div>
+    <div style="margin-top:14px"><button class="btn btn-green btn-sm" onclick="closeModal()">✓ Bağla</button></div>
+  </div>
+</div>
+
+<!-- EKRAN 4: MÜƏLLİM GİRİŞİ -->
+<div class="screen" id="tLoginScreen">
+  <div class="tnav"><div class="back" onclick="goHome()">⬅</div></div>
+  <div class="card">
+    <div class="badge" style="background:linear-gradient(135deg,var(--purple),#ab47bc)">👩‍🏫 Müəllim</div>
+    <h1 style="color:var(--purple)">Müəllim Girişi</h1>
+    <p class="subtitle">Ad: Fatime &nbsp;|&nbsp; Kod: 2000</p>
+    <input class="inp" id="tname" placeholder="Ad…">
+    <input class="inp" id="tcode" type="password" placeholder="Kod…">
+    <button class="btn btn-purple" onclick="teacherLogin()">Daxil ol</button>
+  </div>
+</div>
+
+<!-- EKRAN 5: MÜƏLLİM PANELİ -->
+<div class="screen" id="tDashScreen">
+  <div class="tnav"><div class="back" onclick="goHome()">⬅</div></div>
+  <div class="dcard">
+    <h2>👩‍🏫 Müəllim Paneli — Fatimə xanım</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Şagird ballarını artır/azalt, sualları redaktə et</p>
+    <div id="tStudRows"></div>
+  </div>
+  <div class="dcard">
+    <h2>✏️ Sualları Redaktə Et</h2>
+    <div id="tQRows"></div>
+    <div style="margin-top:14px"><button class="btn btn-green btn-sm" onclick="saveQs()">💾 Saxla</button></div>
+  </div>
+  <div class="dcard">
+    <h2>🏆 Nəticə & Qalib</h2>
+    <div id="tSummary"></div>
+    <div class="row-btns">
+      <button class="btn btn-gold btn-sm" onclick="showWinner()">🏆 Qalibi gör</button>
+      <button class="btn btn-blue btn-sm" onclick="showLetter()">💌 Müəllimə məktub</button>
+    </div>
+  </div>
+</div>
+
+<!-- EKRAN 6: QALİB -->
+<div class="screen" id="winScreen">
+  <div class="tnav"><div class="back" onclick="goHome()">⬅</div></div>
+  <div class="wcard">
+    <div class="trophy">🏆</div>
+    <div class="wname" id="wname">—</div>
+    <div class="wscore" id="wscore">0 xal</div>
+    <div class="wmsg" id="wmsg"></div>
+    <div class="wcong" id="wcong"></div>
+    <div class="fw">🎉🎊✨🌟</div>
+    <div class="row-btns" style="justify-content:center;margin-top:20px">
+      <button class="btn btn-blue btn-sm" onclick="goHome()">🏠 Ana səhifə</button>
+      <button class="btn btn-gold btn-sm" onclick="showLetter()">💌 Müəllimə məktub</button>
+    </div>
+  </div>
+</div>
+
+<!-- EKRAN 7: MƏKTUB -->
+<div class="screen" id="letterScreen">
+  <div class="tnav"><div class="back" onclick="showWinner()">⬅</div></div>
+  <div class="lcard">
+    <h2>💌 Müəllimə Məktub (Rusca)</h2>
+    <div class="dots" id="ldots"></div>
+    <div id="lparts"></div>
+    <div class="row-btns">
+      <button class="btn btn-gold" id="revBtn" onclick="revealPart()">📖 Açıl (1/5)</button>
+      <button class="btn btn-outline btn-sm" onclick="goHome()">🏠 Ana səhifə</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-top:10px">5 dəfə bas — parça-parça açılır ✨</p>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  SUAL BANKASI — Rusca mətn + suallar + A/B/C/D
+// ═══════════════════════════════════════════════════
+const QBANK = [
+  // ── MƏTİN 1: Leyla ──
+  {
+    ctx: "Лейла живёт в Баку. Её маму зовут Нилуфер, она работает учительницей. Папа Лейлы — инженер. Лейла учится в 4-м классе и получила «5» по математике. У неё два брата.",
+    q: "Где живёт Лейла?",
+    opts: ["В Баку","В Гяндже","В Ширване","В Сумгайыте"], ans: 0
+  },
+  {
+    ctx: "Лейла живёт в Баку. Её маму зовут Нилуфер, она работает учительницей. Папа Лейлы — инженер. Лейла учится в 4-м классе и получила «5» по математике. У неё два брата.",
+    q: "Кем работает мама Лейлы?",
+    opts: ["Врачом","Учительницей","Инженером","Бухгалтером"], ans: 1
+  },
+  {
+    ctx: "Лейла живёт в Баку. Её маму зовут Нилуфер, она работает учительницей. Папа Лейлы — инженер. Лейла учится в 4-м классе и получила «5» по математике. У неё два брата.",
+    q: "Кем работает папа Лейлы?",
+    opts: ["Учителем","Инженером","Врачом","Водителем"], ans: 1
+  },
+  {
+    ctx: "Лейла живёт в Баку. Её маму зовут Нилуфер, она работает учительницей. Папа Лейлы — инженер. Лейла учится в 4-м классе и получила «5» по математике. У неё два брата.",
+    q: "Сколько братьев у Лейлы?",
+    opts: ["Три","Один","Два","Четыре"], ans: 2
+  },
+  {
+    ctx: "Лейла живёт в Баку. Её маму зовут Нилуфер, она работает учительницей. Папа Лейлы — инженер. Лейла учится в 4-м классе и получила «5» по математике. У неё два брата.",
+    q: "Какую оценку получила Лейла по математике?",
+    opts: ["«3»","«4»","«2»","«5»"], ans: 3
+  },
+
+  // ── MƏTİN 2: Anar ──
+  {
+    ctx: "Анар живёт в Сумгайыте. Его маму зовут Гюнай, она работает медсестрой. Папа — учитель. Анар учится в 5-м классе и получил «4» по азербайджанскому языку. У него одна сестра.",
+    q: "Где живёт Анар?",
+    opts: ["В Баку","В Лянкяране","В Сумгайыте","В Гяндже"], ans: 2
+  },
+  {
+    ctx: "Анар живёт в Сумгайыте. Его маму зовут Гюнай, она работает медсестрой. Папа — учитель. Анар учится в 5-м классе и получил «4» по азербайджанскому языку. У него одна сестра.",
+    q: "Кем работает мама Анара?",
+    opts: ["Учительницей","Медсестрой","Бухгалтером","Инженером"], ans: 1
+  },
+  {
+    ctx: "Анар живёт в Сумгайыте. Его маму зовут Гюнай, она работает медсестрой. Папа — учитель. Анар учится в 5-м классе и получил «4» по азербайджанскому языку. У него одна сестра.",
+    q: "Кем работает папа Анара?",
+    opts: ["Водителем","Врачом","Учителем","Бухгалтером"], ans: 2
+  },
+  {
+    ctx: "Анар живёт в Сумгайыте. Его маму зовут Гюнай, она работает медсестрой. Папа — учитель. Анар учится в 5-м классе и получил «4» по азербайджанскому языку. У него одна сестра.",
+    q: "Какую оценку получил Анар по азербайджанскому?",
+    opts: ["«5»","«3»","«2»","«4»"], ans: 3
+  },
+  {
+    ctx: "Анар живёт в Сумгайыте. Его маму зовут Гюнай, она работает медсестрой. Папа — учитель. Анар учится в 5-м классе и получил «4» по азербайджанскому языку. У него одна сестра.",
+    q: "Сколько сестёр у Анара?",
+    opts: ["Две","Три","Ноль","Одна"], ans: 3
+  },
+
+  // ── MƏTİN 3: Nigar ──
+  {
+    ctx: "Нигяр живёт в Гяндже. Её маму зовут Севиль, она работает бухгалтером. Папа — врач. Нигяр учится в 3-м классе и получила «5» по природоведению. Братьев у неё нет.",
+    q: "Где живёт Нигяр?",
+    opts: ["В Баку","В Гяндже","В Шеки","В Губе"], ans: 1
+  },
+  {
+    ctx: "Нигяр живёт в Гяндже. Её маму зовут Севиль, она работает бухгалтером. Папа — врач. Нигяр учится в 3-м классе и получила «5» по природоведению. Братьев у неё нет.",
+    q: "Кем работает мама Нигяр?",
+    opts: ["Учительницей","Врачом","Бухгалтером","Медсестрой"], ans: 2
+  },
+  {
+    ctx: "Нигяр живёт в Гяндже. Её маму зовут Севиль, она работает бухгалтером. Папа — врач. Нигяр учится в 3-м классе и получила «5» по природоведению. Братьев у неё нет.",
+    q: "Кем работает папа Нигяр?",
+    opts: ["Учителем","Инженером","Водителем","Врачом"], ans: 3
+  },
+  {
+    ctx: "Нигяр живёт в Гяндже. Её маму зовут Севиль, она работает бухгалтером. Папа — врач. Нигяр учится в 3-м классе и получила «5» по природоведению. Братьев у неё нет.",
+    q: "В каком классе учится Нигяр?",
+    opts: ["В 5-м","В 4-м","В 3-м","В 6-м"], ans: 2
+  },
+  {
+    ctx: "Нигяр живёт в Гяндже. Её маму зовут Севиль, она работает бухгалтером. Папа — врач. Нигяр учится в 3-м классе и получила «5» по природоведению. Братьев у неё нет.",
+    q: "Сколько братьев у Нигяр?",
+    opts: ["Один","Два","Три","Ноль"], ans: 3
+  },
+
+  // ── MƏTİN 4: Tural ──
+  {
+    ctx: "Турал живёт в Лянкяране. Его маму зовут Айнур, она работает парикмахером. Папа — водитель. Турал учится в 6-м классе и получил «5» по рисованию. У него три брата.",
+    q: "Где живёт Турал?",
+    opts: ["В Баку","В Сумгайыте","В Гяндже","В Лянкяране"], ans: 3
+  },
+  {
+    ctx: "Турал живёт в Лянкяране. Его маму зовут Айнур, она работает парикмахером. Папа — водитель. Турал учится в 6-м классе и получил «5» по рисованию. У него три брата.",
+    q: "Кем работает мама Турала?",
+    opts: ["Учительницей","Парикмахером","Бухгалтером","Медсестрой"], ans: 1
+  },
+  {
+    ctx: "Турал живёт в Лянкяране. Его маму зовут Айнур, она работает парикмахером. Папа — водитель. Турал учится в 6-м классе и получил «5» по рисованию. У него три брата.",
+    q: "Кем работает папа Турала?",
+    opts: ["Учителем","Водителем","Врачом","Инженером"], ans: 1
+  },
+  {
+    ctx: "Турал живёт в Лянкяране. Его маму зовут Айнур, она работает парикмахером. Папа — водитель. Турал учится в 6-м классе и получил «5» по рисованию. У него три брата.",
+    q: "В каком классе учится Турал?",
+    opts: ["В 4-м","В 5-м","В 6-м","В 7-м"], ans: 2
+  },
+  {
+    ctx: "Турал живёт в Лянкяране. Его маму зовут Айнур, она работает парикмахером. Папа — водитель. Турал учится в 6-м классе и получил «5» по рисованию. У него три брата.",
+    q: "Сколько братьев у Турала?",
+    opts: ["Один","Два","Четыре","Три"], ans: 3
+  },
+
+  // ── MƏTİN 5: Zəhra ──
+  {
+    ctx: "Зехра живёт в Шеки. Её маму зовут Лала, она работает поваром. Папа — учитель. Зехра учится в 4-м классе и получила «5» по музыке. У неё две сестры.",
+    q: "Где живёт Зехра?",
+    opts: ["В Гяндже","В Шеки","В Баку","В Губе"], ans: 1
+  },
+  {
+    ctx: "Зехра живёт в Шеки. Её маму зовут Лала, она работает поваром. Папа — учитель. Зехра учится в 4-м классе и получила «5» по музыке. У неё две сестры.",
+    q: "Кем работает мама Зехры?",
+    opts: ["Поваром","Учительницей","Врачом","Бухгалтером"], ans: 0
+  },
+  {
+    ctx: "Зехра живёт в Шеки. Её маму зовут Лала, она работает поваром. Папа — учитель. Зехра учится в 4-м классе и получила «5» по музыке. У неё две сестры.",
+    q: "Кем работает папа Зехры?",
+    opts: ["Водителем","Инженером","Учителем","Врачом"], ans: 2
+  },
+  {
+    ctx: "Зехра живёт в Шеки. Её маму зовут Лала, она работает поваром. Папа — учитель. Зехра учится в 4-м классе и получила «5» по музыке. У неё две сестры.",
+    q: "Какую оценку получила Зехра по музыке?",
+    opts: ["«3»","«4»","«2»","«5»"], ans: 3
+  },
+  {
+    ctx: "Зехра живёт в Шеки. Её маму зовут Лала, она работает поваром. Папа — учитель. Зехра учится в 4-м классе и получила «5» по музыке. У неё две сестры.",
+    q: "Сколько сестёр у Зехры?",
+    opts: ["Три","Ноль","Две","Одна"], ans: 2
+  },
+];
+
+const RORD = ["первый","второй","третий","четвёртый","пятый","шестой","седьмой","восьмой","девятый","десятый"];
+const OLBLS = ["А¹","Б²","В³","Г⁴"];
+const ORUS  = ["первый вариант","второй вариант","третий вариант","четвёртый вариант"];
+
+const LPARTS = [
+  { n:"1-ci hissə", t:`📜 Azərbaycan sözü:\n«Müəllim — xalqın ruhunu yoğuran əldir.»\n\nДорогая Фатима Ханым,` },
+  { n:"2-ci hissə", t:`📖 Позвольте выразить искреннюю благодарность за Ваш неустанный труд и преданность своему делу. Каждый день Вы дарите детям не только знания, но и тепло своего сердца.` },
+  { n:"3-cü hissə", t:`🌟 Ваши ученики — это отражение Вашей души. Их успехи — Ваш труд. Их улыбки — Ваша награда. Они вырастут достойными людьми благодаря Вашему мудрому руководству.` },
+  { n:"4-cü hissə", t:`🎓 Сегодня наши дети показали замечательные результаты. Это стало возможным лишь благодаря Вашему терпению, любви и профессионализму. Вы — настоящий светильник знаний!` },
+  { n:"5-ci hissə", t:`💐 С глубоким уважением и сердечной признательностью — Ваши ученики и их родители.\n\n«Müəllim işığı heç vaxt sönməz!»\n✍️ С любовью, 2026` },
+];
+
+// ═══════════════════════════
+//  STATE
+// ═══════════════════════════
+let selName="", curQs=[], curIdx=0, score=0, corr=0, wrng=0;
+let timerInt=null, timeLeft=0;
+let qHist=[], students={}, letterPart=0;
+const TIME=60;
+
+// ═══════════════════════════
+//  UTILS
+// ═══════════════════════════
+function showScr(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function toast(m,d=2500){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),d);}
+function goHome(){if(timerInt)clearInterval(timerInt);showScr('nameScreen');}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// ═══════════════════════════
+//  NAME
+// ═══════════════════════════
+function upChips(){
+  const n1=document.getElementById('ni1').value.trim();
+  const n2=document.getElementById('ni2').value.trim();
+  const c=document.getElementById('chips'); c.innerHTML='';
+  [n1,n2].forEach(n=>{
+    if(!n)return;
+    const el=document.createElement('span');
+    el.className='chip'+(selName===n?' sel':'');
+    el.textContent=n; el.onclick=()=>pickName(n);
+    c.appendChild(el);
+  });
+  if(!n1&&!n2)c.innerHTML='<span style="color:var(--muted);font-size:13px">Ad yazdıqdan sonra seçin ⬇️</span>';
+  document.getElementById('startBtn').disabled=!selName;
+}
+function pickName(n){
+  selName=n;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('sel',c.textContent===n));
+  document.getElementById('startBtn').disabled=false;
+}
+
+// ═══════════════════════════
+//  QUIZ
+// ═══════════════════════════
+function startQuiz(){
+  if(!selName)return;
+  if(!students[selName])students[selName]={score:0,correct:0,wrong:0,history:[]};
+  curQs=shuffle([...QBANK]).slice(0,10).map(q=>{
+    const ct=q.opts[q.ans];
+    const opts=shuffle([...q.opts]);
+    return{ctx:q.ctx,q:q.q,opts,ans:opts.indexOf(ct)};
+  });
+  curIdx=0;score=0;corr=0;wrng=0;qHist=[];
+  document.getElementById('qsname').textContent='👤 '+selName;
+  updBadge();
+  showScr('quizScreen');
+  renderQ();
+}
+
+function updBadge(){document.getElementById('qsbadge').textContent='⭐ '+score+' / 100';}
+
+function renderQ(){
+  const q=curQs[curIdx];
+  const fs=Math.max(11,20-curIdx*0.9);
+  const qnum=document.getElementById('qnum');
+  qnum.style.fontSize=fs+'px';
+  qnum.textContent=`Вопрос ${curIdx+1} — ${RORD[curIdx]||curIdx+1} вопрос`;
+
+  document.getElementById('ctxText').textContent=q.ctx;
+  document.getElementById('qtxt').textContent=q.q;
+
+  const ol=document.getElementById('optsList'); ol.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const d=document.createElement('div');
+    d.className='opt'; d.dataset.i=i;
+    d.innerHTML=`<div class="olbl">${OLBLS[i]}</div><div><div>${opt}</div><div class="orus">${ORUS[i]}</div></div>`;
+    d.onclick=()=>pick(i);
+    ol.appendChild(d);
+  });
+
+  document.getElementById('fbk').className='fbk';
+  document.getElementById('fbk').textContent='';
+  document.getElementById('nxtBtn').style.display='none';
+  startTimer();
+}
+
+function startTimer(){
+  if(timerInt)clearInterval(timerInt);
+  timeLeft=TIME; updBar();
+  timerInt=setInterval(()=>{timeLeft--;updBar();if(timeLeft<=0){clearInterval(timerInt);autoFail();}},1000);
+}
+function updBar(){
+  const p=(timeLeft/TIME)*100;
+  const b=document.getElementById('tbar');
+  b.style.width=p+'%';
+  b.style.background=p>50?'linear-gradient(90deg,var(--green),var(--gold))':p>25?'linear-gradient(90deg,var(--gold),#ff9800)':'linear-gradient(90deg,var(--red),#ff5722)';
+}
+
+function autoFail(){
+  disableOpts(); markOk(curQs[curIdx].ans);
+  showFbk(false,curQs[curIdx].opts[curQs[curIdx].ans]);
+  wrng++;students[selName].wrong++;
+  qHist.push({t:curQs[curIdx].q,ch:"—",ok:curQs[curIdx].opts[curQs[curIdx].ans],r:false});
+  students[selName].history=qHist;
+  document.getElementById('nxtBtn').style.display='inline-flex';
+}
+
+function pick(i){
+  if(timerInt)clearInterval(timerInt);
+  const q=curQs[curIdx]; disableOpts();
+  const opts=document.querySelectorAll('.opt');
+  const right=i===q.ans;
+  opts[i].classList.add(right?'ok':'no');
+  if(!right)markOk(q.ans);
+  if(right){
+    const pts=Math.round((timeLeft/TIME)*10);
+    score=Math.min(100,score+pts);
+    corr++;students[selName].score=score;students[selName].correct=corr;
+    updBadge();showFbk(true,q.opts[q.ans]);
+  }else{
+    wrng++;students[selName].wrong++;showFbk(false,q.opts[q.ans]);
+  }
+  qHist.push({t:q.q,ch:q.opts[i],ok:q.opts[q.ans],r:right});
+  students[selName].history=qHist;
+  document.getElementById('nxtBtn').style.display='inline-flex';
+}
+
+function markOk(ai){document.querySelectorAll('.opt')[ai].classList.add('ok');}
+function disableOpts(){document.querySelectorAll('.opt').forEach(o=>o.classList.add('off'));}
+function showFbk(ok,c){
+  const f=document.getElementById('fbk');
+  f.className='fbk show '+(ok?'ok':'no');
+  f.textContent=ok?`✅ Düzgün! — "${c}"`:`❌ Səhv! Düzgün cavab: "${c}"`;
+}
+
+function nextQ(){
+  curIdx++;
+  if(curIdx>=curQs.length){endQuiz();return;}
+  const qc=document.getElementById('qcard');
+  qc.style.animation='none';
+  requestAnimationFrame(()=>{qc.style.animation='fadeUp .35s ease';renderQ();});
+}
+
+function endQuiz(){
+  students[selName].score=score;
+  students[selName].correct=corr;
+  students[selName].wrong=wrng;
+  students[selName].history=qHist;
+  renderSB(); showScr('sbScreen');
+}
+
+// ═══════════════════════════
+//  SCOREBOARD
+// ═══════════════════════════
+function renderSB(){
+  const tb=document.getElementById('sbtbody'); tb.innerHTML='';
+  Object.entries(students).sort((a,b)=>b[1].score-a[1].score).forEach(([nm,d],i)=>{
+    const cls=d.score>=70?'sp-h':d.score>=40?'sp-m':'sp-l';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${i+1}</td><td><span class="rname" onclick="showDet('${nm}')">${nm}</span></td><td><span class="spill ${cls}">${d.score}</span></td><td style="color:var(--green);font-weight:800">✓ ${d.correct}</td><td style="color:var(--red);font-weight:800">✗ ${d.wrong}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function showDet(nm){
+  const d=students[nm]; if(!d)return;
+  document.getElementById('mtitle').textContent='👤 '+nm+' — Detallar';
+  let h=`<div class="drow"><span class="dlbl">Ümumi bal</span><span class="dval">${d.score}/100</span></div>
+         <div class="drow"><span class="dlbl">Düzgün</span><span class="dval ck">✓ ${d.correct}</span></div>
+         <div class="drow"><span class="dlbl">Səhv</span><span class="dval wk">✗ ${d.wrong}</span></div>`;
+  if(d.history&&d.history.length){
+    h+=`<div style="margin:10px 0 4px;font-size:12px;font-weight:800;color:var(--muted)">SUALLAR VƏ CAVABLAR</div>`;
+    d.history.forEach((x,i)=>{
+      h+=`<div class="drow"><span class="dlbl" style="font-size:12px">${i+1}. ${x.t}</span>
+          <span class="dval ${x.r?'ck':'wk'}" style="font-size:12px">${x.r?'✓':'✗'} ${x.ok}</span></div>`;
+    });
+  }
+  document.getElementById('mbody').innerHTML=h;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+
+// ═══════════════════════════
+//  WINNER
+// ═══════════════════════════
+function showWinner(){
+  const s=Object.entries(students).sort((a,b)=>b[1].score-a[1].score);
+  if(!s.length){toast('Hələ heç bir şagird yoxdur!');return;}
+  const[nm,d]=s[0];
+  document.getElementById('wname').textContent=nm;
+  document.getElementById('wscore').textContent=d.score+' xal';
+  document.getElementById('wmsg').innerHTML=`<strong>${nm}</strong> ${d.score} xal aldı.<br>Bu balla qalib oldu! Bu şagirdiniz fəal idi! 🌟`;
+  document.getElementById('wcong').textContent='🎊 Təbrik edirik, '+nm+'!';
+  showScr('winScreen');
+}
+
+// ═══════════════════════════
+//  TEACHER
+// ═══════════════════════════
+function goTeacherLogin(){showScr('tLoginScreen');}
+function teacherLogin(){
+  const nm=document.getElementById('tname').value.trim().toLowerCase();
+  const cd=document.getElementById('tcode').value.trim();
+  if((nm==='fatime'||nm==='fatimə')&&cd==='2000'){
+    renderTDash(); showScr('tDashScreen');
+  }else{toast('❌ Ad və ya kod səhvdir!');}
+}
+
+function renderTDash(){
+  const sw=document.getElementById('tStudRows'); sw.innerHTML='';
+  if(!Object.keys(students).length){sw.innerHTML='<p style="color:var(--muted);font-size:13px">Hələ şagird yoxdur</p>';}
+  else Object.entries(students).forEach(([nm,d])=>{
+    const r=document.createElement('div'); r.className='erow';
+    r.innerHTML=`<span class="elbl">👤 ${nm}</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="sadj m" onclick="adjScore('${nm}',-5)">−</button>
+        <span class="snum" id="sc_${nm}">${d.score}</span>
+        <button class="sadj p" onclick="adjScore('${nm}',+5)">+</button>
+        <span style="font-size:12px;color:var(--muted)">/ 100</span>
+      </div>`;
+    sw.appendChild(r);
+  });
+  const qw=document.getElementById('tQRows'); qw.innerHTML='';
+  if(!curQs.length){qw.innerHTML='<p style="color:var(--muted);font-size:13px">Quiz başlamayıb</p>';}
+  else curQs.forEach((q,i)=>{
+    const r=document.createElement('div'); r.className='erow'; r.style.flexDirection='column'; r.style.alignItems='flex-start';
+    r.innerHTML=`<div style="font-size:12px;font-weight:800;color:var(--purple);margin-bottom:5px">${i+1}. Вопрос</div>
+      <input class="einp" id="eq${i}" value="${q.q.replace(/"/g,'&quot;')}" style="width:100%;margin-bottom:5px">
+      <div style="font-size:11px;color:var(--green)">✓ Düzgün: ${q.opts[q.ans]}</div>`;
+    qw.appendChild(r);
+  });
+  renderTSum();
+}
+
+function adjScore(nm,d){
+  if(!students[nm])return;
+  students[nm].score=Math.max(0,Math.min(100,students[nm].score+d));
+  const el=document.getElementById('sc_'+nm); if(el)el.textContent=students[nm].score;
+  renderTSum(); toast(`${nm}: ${students[nm].score} xal`);
+}
+
+function saveQs(){
+  curQs.forEach((q,i)=>{const el=document.getElementById('eq'+i);if(el)q.q=el.value;});
+  toast('✅ Suallar saxlandı!');
+}
+
+function renderTSum(){
+  const w=document.getElementById('tSummary');
+  if(!Object.keys(students).length){w.innerHTML='<p style="color:var(--muted);font-size:13px">Hələ nəticə yoxdur</p>';return;}
+  const[[nm,d]]=Object.entries(students).sort((a,b)=>b[1].score-a[1].score);
+  w.innerHTML=`<div style="background:var(--gold-s);border-radius:12px;padding:14px;border:2px solid var(--gold)">
+    <div style="font-size:12px;color:var(--muted)">🏆 Ən yüksək bal</div>
+    <div style="font-size:22px;font-weight:900;color:var(--gold)">${nm}</div>
+    <div style="font-size:28px;font-weight:900;color:var(--blue)">${d.score} xal</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">Bu şagirdiniz fəal idi! 🌟</div>
+  </div>`;
+}
+
+// ═══════════════════════════
+//  LETTER
+// ═══════════════════════════
+function showLetter(){
+  letterPart=0;
+  const dw=document.getElementById('ldots'); dw.innerHTML='';
+  LPARTS.forEach((_,i)=>{const d=document.createElement('div');d.className='dot';d.id='ld'+i;dw.appendChild(d);});
+  const pw=document.getElementById('lparts'); pw.innerHTML='';
+  LPARTS.forEach((p,i)=>{
+    const d=document.createElement('div');d.className='lpart';d.id='lp'+i;
+    d.innerHTML=`<div class="lpnum">${i+1}. ${p.n}</div>`+p.t.replace(/\n/g,'<br>');
+    pw.appendChild(d);
+  });
+  document.getElementById('revBtn').textContent='📖 Açıl (1/5)';
+  showScr('letterScreen');
+}
+
+function revealPart(){
+  if(letterPart>=LPARTS.length){toast('Hamısı açıldı! 🎉');return;}
+  document.getElementById('lp'+letterPart).classList.add('show');
+  const dot=document.getElementById('ld'+letterPart);
+  if(dot){dot.classList.remove('on');dot.classList.add('dn');}
+  letterPart++;
+  if(letterPart<LPARTS.length){
+    const nd=document.getElementById('ld'+letterPart);if(nd)nd.classList.add('on');
+    document.getElementById('revBtn').textContent=`📖 Açıl (${letterPart+1}/5)`;
+  }else{
+    document.getElementById('revBtn').textContent='✅ Hamısı açıldı!';
+    toast('Məktub tamamilə açıldı! 💌',3000);
+  }
+}
+</script>
+</body>
+</html>
